@@ -1,0 +1,35 @@
+spring:
+    application:
+        name: demo
+    jackson:
+        serialization:
+            indent-output: true
+    cache:
+        type: caffeine
+        cache-names: policies, policy_details, policy_terms, policy_claims, claim_details
+        caffeine:
+            spec: expireAfterWrite=60s, maximumSize=500 
+
+server:
+    compression:
+        enabled: true
+        mime-types: application/json,application/hal+json,text/html,text/xml,text/plain
+        min-response-size: 2048
+
+resilience4j:
+    circuitbreaker:
+        instances:
+            policyService:
+                registerHealthIndicator: true
+                slidingWindowSize: 10
+                failureRateThreshold: 50
+                waitDurationInOpenState: 10s
+                permittedNumberOfCallsInHalfOpenState: 3
+                recordExceptions:
+                    - feign.FeignException
+                    - java.io.IOException
+                    - java.net.ConnectException
+
+services:
+    policy:
+        url: http://localhost:8081
