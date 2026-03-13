@@ -15,7 +15,6 @@ import java.util.List;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
@@ -24,56 +23,53 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 
 @RestController
-@RequestMapping("/policies")
+@RequestMapping("/api/v1/policies")
 @RequiredArgsConstructor
 public class PolicyController {
 
     private final PolicyService policyService;
 
-    @GetMapping({"", "/"})
-    public ResponseEntity<CollectionModel<EntityModel<PolicyDTO>>> findAll(Authentication authentication) {
-        String dni = authentication.getName();
-        List<PolicyDTO> policies = policyService.findAllByDNI(dni);
+    @GetMapping
+    public ResponseEntity<CollectionModel<EntityModel<PolicyDTO>>> findAll() {
+        List<PolicyDTO> policies = policyService.findAll();
 
         List<EntityModel<PolicyDTO>> policyResources = policies.stream()
             .map(policy -> 
                 EntityModel.of(policy, linkTo(methodOn(PolicyController.class)
-                    .findDetails(policy.id(), authentication)).withSelfRel()))
+                    .findDetails(policy.id())).withSelfRel()))
             .toList();
 
         CollectionModel<EntityModel<PolicyDTO>> collectionModel = 
             CollectionModel.of(policyResources, linkTo(methodOn(PolicyController.class)
-                .findAll(authentication)).withSelfRel());
+                .findAll()).withSelfRel());
 
         return ResponseEntity.ofNullable(collectionModel);
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<EntityModel<PolicyDetailsDTO>> findDetails(@PathVariable String id, 
-            Authentication authentication) {
-        PolicyDetailsDTO poliza = policyService.findDetails(id);
+    @GetMapping("/{policyId}")
+    public ResponseEntity<EntityModel<PolicyDetailsDTO>> findDetails(@PathVariable String policyId) {
+        PolicyDetailsDTO poliza = policyService.findDetails(policyId);
 
         EntityModel<PolicyDetailsDTO> policyResource = EntityModel.of(poliza);
-        policyResource.add(linkTo(methodOn(PolicyController.class).findDetails(id, authentication)).withSelfRel());
-        policyResource.add(linkTo(methodOn(PolicyController.class).findClaims(id, authentication)).withRel("claims"));
+        policyResource.add(linkTo(methodOn(PolicyController.class).findDetails(policyId)).withSelfRel());
+        policyResource.add(linkTo(methodOn(PolicyController.class).findClaims(policyId)).withRel("claims"));
         
         return ResponseEntity.ofNullable(policyResource);
     }
     
-    @GetMapping("/{id}/claims")
-    public ResponseEntity<CollectionModel<EntityModel<ClaimDTO>>> findClaims(@PathVariable String id, 
-            Authentication authentication) {
-        List<ClaimDTO> claims = policyService.findClaims(id);
+    @GetMapping("/{policyId}/claims")
+    public ResponseEntity<CollectionModel<EntityModel<ClaimDTO>>> findClaims(@PathVariable String policyId) {
+        List<ClaimDTO> claims = policyService.findClaims(policyId);
 
         List<EntityModel<ClaimDTO>> claimResources = claims.stream()
             .map(claim -> 
                 EntityModel.of(claim, linkTo(methodOn(ClaimController.class)
-                    .findDetails(claim.id(), authentication)).withSelfRel()))
+                    .findDetails(claim.id())).withSelfRel()))
             .toList();
 
         CollectionModel<EntityModel<ClaimDTO>> collectionModel = 
             CollectionModel.of(claimResources, linkTo(methodOn(PolicyController.class)
-                .findClaims(id, authentication)).withSelfRel());
+                .findClaims(policyId)).withSelfRel());
 
         return ResponseEntity.ofNullable(collectionModel);
     }

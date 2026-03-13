@@ -7,21 +7,21 @@ import org.springframework.stereotype.Component;
 
 import com.example.demo.models.ClaimDTO;
 import com.example.demo.models.ClaimDetailsDTO;
-import com.example.demo.models.ClaimMockResponse;
+import com.example.demo.models.ClaimResponse;
 
 @Component
 public class ClaimMapper {
     
-    public ClaimDTO toDTO(ClaimMockResponse mockResponse) {
-        return new ClaimDTO(mockResponse.siniestroId(), mockResponse.estado());
+    public ClaimDTO toDTO(ClaimResponse response) {
+        return new ClaimDTO(response.siniestroId(), response.estado());
     }
 
-    public List<ClaimDTO> toDTOList(List<ClaimMockResponse> mockResponse) {
-        return mockResponse.stream().map(response -> toDTO(response)).toList();
+    public List<ClaimDTO> toDTOList(List<ClaimResponse> response) {
+        return response.stream().map(claim -> toDTO(claim)).toList();
     }
 
-    public ClaimDetailsDTO toDetailsDTO(ClaimMockResponse mockResponse) {
-        LocalDate date = LocalDate.parse(mockResponse.fecha());
-        return new ClaimDetailsDTO(mockResponse.siniestroId(), mockResponse.estado(), mockResponse.descripcion(), date);
+    public ClaimDetailsDTO toDetailsDTO(ClaimResponse response) {
+        LocalDate date = LocalDate.parse(response.fecha());
+        return new ClaimDetailsDTO(response.siniestroId(), response.estado(), response.descripcion(), date);
     }
 }

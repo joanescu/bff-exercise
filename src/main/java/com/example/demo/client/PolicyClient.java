@@ -2,92 +2,32 @@ package com.example.demo.client;
 
 import java.util.List;
 
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
-import com.example.demo.exception.ResourceNotFoundException;
-import com.example.demo.models.PolicyMockResponse;
-import com.example.demo.models.ClaimMockResponse;
+import com.example.demo.models.ClaimResponse;
+import com.example.demo.models.PolicyResponse;
 
-import lombok.RequiredArgsConstructor;
+@FeignClient(name = "policy-service", url = "${services.policy.url}")
+public interface PolicyClient {
+   
+    @Cacheable("policies")
+    @GetMapping("/polizas")
+    List<PolicyResponse> getPolicies(@RequestParam String dni);
 
-@Component
-@RequiredArgsConstructor
-public class PolicyClient {
-    
-    private final RestClient restClient;
+    @Cacheable("policy_details")
+    @GetMapping("/polizas/{id}")
+    PolicyResponse getPolicy(@PathVariable String id);
 
-    public List<PolicyMockResponse> findAllByDNI(String dni) {
+    @Cacheable("policy_terms")
+    @GetMapping("/polizas/{id}/condiciones")
+    List<String> getTerms(@PathVariable String id);
 
-        return restClient.get()
-            .uri(uriBuilder -> uriBuilder
-                .path("/polizas")
-                .queryParam("dni", dni)
-                .build())
-            .retrieve()
-            .onStatus(HttpStatusCode::isError, (request, response) -> {
-                throw new RestClientResponseException(
-                    "Error listing policies", 
-                    response.getStatusCode(), 
-                    response.getStatusText(), 
-                    null, null, null);
-            })
-            .body(new ParameterizedTypeReference<List<PolicyMockResponse>>() {});
-    }
-
-    public PolicyMockResponse findById(String id) {
-
-        return restClient.get()
-            .uri("/polizas/{id}", id)
-            .retrieve()
-            .onStatus(status -> status.value() == 404, (request, response) -> {
-                throw new ResourceNotFoundException("Policy not found for ID: " + id);
-            })
-            .onStatus(HttpStatusCode::is5xxServerError, (request, response) -> {
-                throw new RestClientResponseException(
-                    "Policy service unavailable",
-                    response.getStatusCode(),
-                    response.getStatusText(),
-                    null, null, null);
-            })
-            .body(PolicyMockResponse.class);
-    }
-
-    public List<String> findTermsById(String id) {
-
-        return restClient.get()
-            .uri("/polizas/{id}/condiciones", id)
-            .retrieve()
-            .onStatus(status -> status.value() == 404, (request, response) -> {})
-            .onStatus(HttpStatusCode::is5xxServerError, (request, response) -> {
-                throw new RestClientResponseException(
-                    "Policy service unavailable",
-                    response.getStatusCode(),
-                    response.getStatusText(),
-                    null, null, null);
-            })
-            .body(new ParameterizedTypeReference<List<String>>() {});
-    }
-
-    public List<ClaimMockResponse> findClaimsById(String id) {
-
-        return restClient.get()
-            .uri("/polizas/{id}/siniestros", id)
-            .retrieve()
-            .onStatus(status -> status.value() == 404, (request, response) -> {
-                throw new ResourceNotFoundException("No claims found for policy ID: " + id);
-            })
-            .onStatus(HttpStatusCode::is5xxServerError, (request, response) -> {
-                throw new RestClientResponseException(
-                    "Policy service unavailable",
-                    response.getStatusCode(),
-                    response.getStatusText(),
-                    null, null, null);
-            })
-            .body(new ParameterizedTypeReference<List<ClaimMockResponse>>() {});
-    }
+    @Cacheable("policy_claims")
+    @GetMapping("/polizas/{id}/siniestros")
+    List<ClaimResponse> getClaims(@PathVariable String id);
     
 }

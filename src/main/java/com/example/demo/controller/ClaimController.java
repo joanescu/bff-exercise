@@ -9,7 +9,6 @@ import com.example.demo.service.ClaimService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
@@ -20,19 +19,18 @@ import org.springframework.hateoas.EntityModel;
 
 
 @RestController
-@RequestMapping("/claims")
+@RequestMapping("/api/v1/claims")
 @RequiredArgsConstructor
 public class ClaimController {
     
     private final ClaimService claimService;
 
-    @GetMapping("/{id}")
-    public ResponseEntity<EntityModel<ClaimDetailsDTO>> findDetails(@PathVariable String id, 
-            Authentication authentication) {
-        ClaimDetailsDTO claim = claimService.findDetails(id);
+    @GetMapping("/{claimId}")
+    public ResponseEntity<EntityModel<ClaimDetailsDTO>> findDetails(@PathVariable String claimId) {
+        ClaimDetailsDTO claim = claimService.findDetails(claimId);
 
         EntityModel<ClaimDetailsDTO> claimResource = EntityModel.of(claim);
-        claimResource.add(linkTo(methodOn(ClaimController.class).findDetails(id, authentication)).withSelfRel());
+        claimResource.add(linkTo(methodOn(ClaimController.class).findDetails(claimId)).withSelfRel());
 
         return ResponseEntity.ofNullable(claimResource);
     }
